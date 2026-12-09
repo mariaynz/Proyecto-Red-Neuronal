@@ -299,7 +299,7 @@ def tabla_a_latex(tabla, archivo):
 # 7. GRÁFICAS DE RESULTADOS
 # ============================================================
 
-def graficar_perdidas(resultados, archivo="grafica_perdidas.png"):
+def graficar_perdidas(resultados, archivo="figuras/grafica_perdidas.png"):
     fig, ejes = plt.subplots(1, 2, figsize=(12, 5), sharey=True)
 
     for eje, tipo, titulo in [
@@ -321,7 +321,7 @@ def graficar_perdidas(resultados, archivo="grafica_perdidas.png"):
     plt.close()
 
 
-def graficar_predicciones(resultados, datos_preparados, archivo="grafica_predicciones.png"):
+def graficar_predicciones(resultados, datos_preparados, archivo="figuras/grafica_predicciones.png"):
     """Para cada arquitectura, grafica conversión exacta y ambos modelos en los mismos ejes."""
     X_val = datos_preparados["X_val"].ravel()
     y_real = datos_preparados["y_exacto_val"].ravel()
@@ -355,7 +355,7 @@ def graficar_predicciones(resultados, datos_preparados, archivo="grafica_predicc
     plt.close()
 
 
-def graficar_mae(resultados, archivo="grafica_mae.png"):
+def graficar_mae(resultados, archivo="figuras/grafica_mae.png"):
     arquitecturas = [str(a) for a in ARQUITECTURAS]
     mae_exacto = [r["mae"] for r in resultados if r["datos"] == "exacto"]
     mae_ruido = [r["mae"] for r in resultados if r["datos"] == "ruido"]
@@ -397,10 +397,10 @@ def main():
           calcular_mae(datos_preparados["y_exacto_val"], recuperado))
 
     graficar_temperaturas(
-        datos, "celsius_exacto", "Fahrenheit vs Celsius exacto", "grafica_celsius_exacto.png"
+        datos, "celsius_exacto", "Fahrenheit vs Celsius exacto", "figuras/grafica_celsius_exacto.png"
     )
     graficar_temperaturas(
-        datos, "celsius_con_ruido", "Fahrenheit vs Celsius con ruido", "grafica_celsius_ruido.png"
+        datos, "celsius_con_ruido", "Fahrenheit vs Celsius con ruido", "figuras/grafica_celsius_ruido.png"
     )
 
     from red_neuronal import RedNeuronal
@@ -412,13 +412,13 @@ def main():
     tabla_resumen = crear_tabla_resumen(resultados)
     print("\n========== TABLA RESUMEN DE MAE ==========")
     print(tabla_resumen.to_string(index=False))
-    tabla_resumen.to_csv("tabla_mae_resumen.csv", index=False)
-    tabla_a_latex(tabla_resumen, "tabla_mae_resumen.tex")
+    tabla_resumen.to_csv("tablas/tabla_mae_resumen.csv", index=False)
+    tabla_a_latex(tabla_resumen, "tablas/tabla_mae_resumen.tex")
 
     # Tabla detallada de las 25 filas de validación
     tabla_detallada = crear_tabla_detallada(resultados, datos_preparados)
-    tabla_detallada.to_csv("tabla_validacion_detallada.csv", index=False)
-    tabla_a_latex(tabla_detallada, "tabla_validacion_detallada.tex")
+    tabla_detallada.to_csv("tablas/tabla_validacion_detallada.csv", index=False)
+    tabla_a_latex(tabla_detallada, "tablas/tabla_validacion_detallada.tex")
 
     # Gráficas finales
     graficar_perdidas(resultados)
