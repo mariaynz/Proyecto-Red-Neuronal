@@ -1,5 +1,5 @@
 """
-parte2.py
+parte2_temperaturas.py
 Conversión de temperaturas Fahrenheit a Celsius con y sin ruido.
 Entrena 6 modelos (3 arquitecturas x 2 objetivos) y genera todas las tablas
 y gráficas requeridas para el reporte en LaTeX.
@@ -203,8 +203,8 @@ def graficar_temperaturas(datos, columna, titulo, archivo):
 
 ARQUITECTURAS = [[1, 1, 1], [1, 1, 1, 1], [1, 2, 3, 1]]
 SEMILLA = 42
-LR = 0.5
-EPOCAS = 5000  # Puedes ajustarlo si quieres más/menos iteraciones
+LR = 2.0
+EPOCAS = 50000  
 
 
 def ejecutar_experimentos(datos_preparados, RedNeuronal):
