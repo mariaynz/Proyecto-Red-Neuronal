@@ -1,8 +1,4 @@
-"""Parte 2: Predicción de temperaturas Fahrenheit a Celsius.
 
-Este archivo prepara y valida los datos sin depender todavía de
-red_neuronal.py. La integración de los modelos se añadirá después.
-"""
 
 from pathlib import Path
 import numpy as np
