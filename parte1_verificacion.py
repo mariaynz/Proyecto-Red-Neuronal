@@ -1,5 +1,5 @@
 """
-parte1.py
+parte1_verificacion.py
 Verifica la red [2, 2, 2] contra los cálculos a mano y entrena el ejemplo.
 Requiere: numpy, matplotlib, red_neuronal.py
 """
@@ -33,7 +33,7 @@ MANO = {
     "w3_nuevo": 0.24975114, "w4_nuevo": 0.29950229,
     "w5_nuevo": 0.35891648, "w6_nuevo": 0.40866619,
     "w7_nuevo": 0.51130127, "w8_nuevo": 0.56137012,
-    # Vector de sesgos independientes por neurona (como pide el PDF)
+    # Vector de sesgos independientes por neurona 
     "b1_h1_n": 0.34561432, "b1_h2_n": 0.34502287,
     "b2_o1_n": 0.53075072, "b2_o2_n": 0.61904912,
 }
@@ -77,23 +77,24 @@ comparar("out_o2", MANO["out_o2"], salida[1])
 E = red.calcular_perdida(Y, red.predecir(X))
 comparar("E_total", MANO["E_total"], E)
 
-# ---------------- 2) Gradientes: referencia vs. mano ----------------
-print("\n=== Gradientes (referencia independiente vs. mano) ===")
-h, o, gW2, gW1, gb2, gb1 = referencia()
-comparar("dE/dw5", MANO["dE/dw5"], gW2[0, 0]); comparar("dE/dw6", MANO["dE/dw6"], gW2[0, 1])
-comparar("dE/dw7", MANO["dE/dw7"], gW2[1, 0]); comparar("dE/dw8", MANO["dE/dw8"], gW2[1, 1])
-comparar("dE/dw1", MANO["dE/dw1"], gW1[0, 0]); comparar("dE/dw2", MANO["dE/dw2"], gW1[0, 1])
-comparar("dE/dw3", MANO["dE/dw3"], gW1[1, 0]); comparar("dE/dw4", MANO["dE/dw4"], gW1[1, 1])
-
-# ---------------- 3) Una iteración con RedNeuronal ----------------
-print("\n=== 1 iteración: pesos actualizados (RedNeuronal) ===")
+# ---------------- 2) Una iteración con RedNeuronal: gradientes y pesos ----------------
+print("\n=== 1 iteración con RedNeuronal ===")
 red = crear_red()
-red.entrenar(X, Y, lr=TASA, epocas=1)
+E_antes, gW, gb = red.paso_entrenamiento(X, Y, TASA)   # gradientes calculados por el programa
+E_despues = red.calcular_perdida(Y, red.predecir(X))
 
 # Transponemos de vuelta para comparar con los índices del enunciado
+G1, G2 = gW[0].T, gW[1].T
 Wn1, Wn2 = red.pesos[0].T, red.pesos[1].T
 bn1, bn2 = red.sesgos[0][0], red.sesgos[1][0]
 
+print("-- Gradientes (programa vs. mano) --")
+comparar("dE/dw5", MANO["dE/dw5"], G2[0, 0]); comparar("dE/dw6", MANO["dE/dw6"], G2[0, 1])
+comparar("dE/dw7", MANO["dE/dw7"], G2[1, 0]); comparar("dE/dw8", MANO["dE/dw8"], G2[1, 1])
+comparar("dE/dw1", MANO["dE/dw1"], G1[0, 0]); comparar("dE/dw2", MANO["dE/dw2"], G1[0, 1])
+comparar("dE/dw3", MANO["dE/dw3"], G1[1, 0]); comparar("dE/dw4", MANO["dE/dw4"], G1[1, 1])
+
+print("-- Pesos y sesgos actualizados (programa vs. mano) --")
 comparar("w1_nuevo", MANO["w1_nuevo"], Wn1[0, 0]); comparar("w2_nuevo", MANO["w2_nuevo"], Wn1[0, 1])
 comparar("w3_nuevo", MANO["w3_nuevo"], Wn1[1, 0]); comparar("w4_nuevo", MANO["w4_nuevo"], Wn1[1, 1])
 comparar("w5_nuevo", MANO["w5_nuevo"], Wn2[0, 0]); comparar("w6_nuevo", MANO["w6_nuevo"], Wn2[0, 1])
@@ -101,7 +102,10 @@ comparar("w7_nuevo", MANO["w7_nuevo"], Wn2[1, 0]); comparar("w8_nuevo", MANO["w8
 comparar("b1_h1_n", MANO["b1_h1_n"], bn1[0]);      comparar("b1_h2_n", MANO["b1_h2_n"], bn1[1])
 comparar("b2_o1_n", MANO["b2_o1_n"], bn2[0]);      comparar("b2_o2_n", MANO["b2_o2_n"], bn2[1])
 
-# ---------------- 4) Chequeo numérico del gradiente ----------------
+print(f"-- Pérdida antes de actualizar:   E = {E_antes:.8f}")
+print(f"-- Pérdida después de actualizar: E = {E_despues:.8f}")
+
+# ---------------- 3) Chequeo numérico del gradiente ----------------
 print("\n=== Chequeo por diferencias finitas de dE/dw5 ===")
 def perdida_con_w5(delta):
     W2m = W2.copy()
@@ -114,7 +118,7 @@ eps = 1e-5
 num = (perdida_con_w5(eps) - perdida_con_w5(-eps)) / (2 * eps)
 comparar("dE/dw5", MANO["dE/dw5"], num, tol=1e-6)
 
-# ---------------- 5) Entrenamiento largo y gráfica ----------------
+# ---------------- 4) Entrenamiento largo y gráfica ----------------
 print(f"\n=== Entrenamiento: semilla={SEMILLA}, tasa={TASA}, epocas={EPOCAS_LARGO} ===")
 red = crear_red()
 perdidas = red.entrenar(X, Y, lr=TASA, epocas=EPOCAS_LARGO)
