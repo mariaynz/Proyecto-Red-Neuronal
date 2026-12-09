@@ -1,9 +1,14 @@
-
+"""
+parte2.py
+Conversión de temperaturas Fahrenheit a Celsius con y sin ruido.
+Entrena 6 modelos (3 arquitecturas x 2 objetivos) y genera todas las tablas
+y gráficas requeridas para el reporte en LaTeX.
+"""
 
 from pathlib import Path
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt 
+import matplotlib.pyplot as plt
 
 
 # ============================================================
@@ -53,14 +58,12 @@ def separar_datos(datos):
             f"Se encontraron {len(entrenamiento)} y {len(validacion)}."
         )
 
-    # Todas las entradas y salidas se convierten en arreglos 2D.
     X_train = entrenamiento[["fahrenheit"]].to_numpy(dtype=float)
     X_val = validacion[["fahrenheit"]].to_numpy(dtype=float)
 
     y_exacto_train = entrenamiento[["celsius_exacto"]].to_numpy(dtype=float)
     y_ruido_train = entrenamiento[["celsius_con_ruido"]].to_numpy(dtype=float)
 
-    # Para evaluar, la referencia de validación siempre será Celsius exacto.
     y_exacto_val = validacion[["celsius_exacto"]].to_numpy(dtype=float)
     y_ruido_val = validacion[["celsius_con_ruido"]].to_numpy(dtype=float)
 
@@ -77,9 +80,7 @@ def separar_datos(datos):
 
 def obtener_limites_entrada(X_train):
     """Obtiene mínimo y máximo de Fahrenheit usando solo entrenamiento."""
-    minimo = float(np.min(X_train))
-    maximo = float(np.max(X_train))
-    return minimo, maximo
+    return float(np.min(X_train)), float(np.max(X_train))
 
 
 def escalar_entrada(X, minimo, maximo):
@@ -135,7 +136,7 @@ def evaluar_modelo(modelo, X_val_esc, y_exacto_val, y_min, y_max):
 
 
 # ============================================================
-# 5. PREPARACIÓN Y COMPROBACIÓN INICIAL
+# 5. PREPARACIÓN DE DATOS
 # ============================================================
 
 def preparar_datos(datos=None):
@@ -148,19 +149,15 @@ def preparar_datos(datos=None):
         y_exacto_val, y_ruido_val,
     ) = separar_datos(datos)
 
-    # Los límites se calculan exclusivamente con entrenamiento.
     x_min, x_max = obtener_limites_entrada(X_train)
     y_min, y_max = obtener_limites_salida(y_exacto_train, y_ruido_train)
 
-    # Escalamiento de entradas.
     X_train_esc = escalar_entrada(X_train, x_min, x_max)
     X_val_esc = escalar_entrada(X_val, x_min, x_max)
 
-    # Escalamiento de objetivos de entrenamiento.
     y_exacto_train_esc = escalar_salida(y_exacto_train, y_min, y_max)
     y_ruido_train_esc = escalar_salida(y_ruido_train, y_min, y_max)
 
-    # Se escalan también las referencias de validación con los mismos límites.
     y_exacto_val_esc = escalar_salida(y_exacto_val, y_min, y_max)
     y_ruido_val_esc = escalar_salida(y_ruido_val, y_min, y_max)
 
@@ -180,52 +177,34 @@ def preparar_datos(datos=None):
 
 
 def graficar_temperaturas(datos, columna, titulo, archivo):
-
     entrenamiento = datos[
         datos["conjunto"].str.strip().str.lower() == "entrenamiento"
     ]
-
     validacion = datos[
         datos["conjunto"].str.strip().str.lower() == "validacion"
     ]
 
     plt.figure(figsize=(9, 5))
-
-    plt.scatter(
-        entrenamiento["fahrenheit"],
-        entrenamiento[columna],
-        label="Entrenamiento"
-    )
-
-    plt.scatter(
-        validacion["fahrenheit"],
-        validacion[columna],
-        label="Validacion",
-        marker="x"
-    )
-
+    plt.scatter(entrenamiento["fahrenheit"], entrenamiento[columna], label="Entrenamiento")
+    plt.scatter(validacion["fahrenheit"], validacion[columna], label="Validación", marker="x")
     plt.title(titulo)
     plt.xlabel("Fahrenheit (°F)")
     plt.ylabel("Celsius (°C)")
     plt.legend()
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-
     plt.savefig(archivo, dpi=150)
-    plt.show()
-
     plt.close()
 
 
-
 # ============================================================
-# 6. EXPERIMENTOS Y TABLA COMPARATIVA
+# 6. EXPERIMENTOS Y TABLAS
 # ============================================================
 
 ARQUITECTURAS = [[1, 1, 1], [1, 1, 1, 1], [1, 2, 3, 1]]
 SEMILLA = 42
 LR = 0.5
-EPOCAS = 2000
+EPOCAS = 5000  # Puedes ajustarlo si quieres más/menos iteraciones
 
 
 def ejecutar_experimentos(datos_preparados, RedNeuronal):
@@ -259,20 +238,50 @@ def ejecutar_experimentos(datos_preparados, RedNeuronal):
     return resultados
 
 
-def crear_tabla(resultados):
+def crear_tabla_resumen(resultados):
+    """Una fila por arquitectura y dos columnas de MAE (exacto y con ruido)."""
     filas = []
-    for r in resultados:
+    for arq in ARQUITECTURAS:
+        mae_exacto = next(
+            r["mae"] for r in resultados if r["arquitectura"] == arq and r["datos"] == "exacto"
+        )
+        mae_ruido = next(
+            r["mae"] for r in resultados if r["arquitectura"] == arq and r["datos"] == "ruido"
+        )
         filas.append({
-            "Arquitectura": str(r["arquitectura"]),
-            "Datos de entrenamiento": "Celsius exacto" if r["datos"] == "exacto" else "Celsius con ruido",
-            "MAE validación (°C)": round(r["mae"], 4),
+            "Arquitectura": str(arq),
+            "MAE Exacto (°C)": round(mae_exacto, 4),
+            "MAE Con Ruido (°C)": round(mae_ruido, 4),
         })
     return pd.DataFrame(filas)
 
 
+def crear_tabla_detallada(resultados, datos_preparados):
+    """Tabla con las 25 temperaturas de validación, predicciones en °C y errores absolutos."""
+    X_val = datos_preparados["X_val"].ravel()
+    y_real = datos_preparados["y_exacto_val"].ravel()
+    orden = np.argsort(X_val)
+
+    data = {
+        "°F": np.round(X_val[orden], 2),
+        "°C Exacto": np.round(y_real[orden], 4),
+    }
+
+    for r in resultados:
+        etiqueta = f"{r['arquitectura']} ({'Ex' if r['datos'] == 'exacto' else 'Ru'})"
+        pred = r["pred_celsius"].ravel()[orden]
+        err = np.abs(y_real[orden] - pred)
+        data[f"Pred {etiqueta}"] = np.round(pred, 4)
+        data[f"Err {etiqueta}"] = np.round(err, 4)
+
+    return pd.DataFrame(data)
+
+
 def tabla_a_latex(tabla, archivo):
+    """Exporta cualquier DataFrame a formato tabular de LaTeX."""
+    alineacion = "l" + "r" * (len(tabla.columns) - 1)
     lineas = [
-        "\\begin{tabular}{llr}",
+        f"\\begin{{tabular}}{{{alineacion}}}",
         "\\hline",
         " & ".join(tabla.columns) + " \\\\",
         "\\hline",
@@ -287,11 +296,6 @@ def tabla_a_latex(tabla, archivo):
 # ============================================================
 # 7. GRÁFICAS DE RESULTADOS
 # ============================================================
-
-def etiqueta_modelo(r):
-    tipo = "exacto" if r["datos"] == "exacto" else "ruido"
-    return f"{r['arquitectura']} {tipo}"
-
 
 def graficar_perdidas(resultados, archivo="grafica_perdidas.png"):
     fig, ejes = plt.subplots(1, 2, figsize=(12, 5), sharey=True)
@@ -316,27 +320,34 @@ def graficar_perdidas(resultados, archivo="grafica_perdidas.png"):
 
 
 def graficar_predicciones(resultados, datos_preparados, archivo="grafica_predicciones.png"):
+    """Para cada arquitectura, grafica conversión exacta y ambos modelos en los mismos ejes."""
     X_val = datos_preparados["X_val"].ravel()
     y_real = datos_preparados["y_exacto_val"].ravel()
     orden = np.argsort(X_val)
 
-    fig, ejes = plt.subplots(3, 2, figsize=(11, 12), sharex=True, sharey=True)
+    fig, ejes = plt.subplots(1, 3, figsize=(15, 5), sharex=True, sharey=True)
 
-    for eje, r in zip(ejes.ravel(), resultados):
-        eje.plot(X_val[orden], y_real[orden], color="black", label="Celsius exacto")
-        eje.scatter(
-            X_val[orden], r["pred_celsius"].ravel()[orden],
-            marker="x", label="Predicción"
+    for eje, arq in zip(ejes, ARQUITECTURAS):
+        r_ex = next(r for r in resultados if r["arquitectura"] == arq and r["datos"] == "exacto")
+        r_ru = next(r for r in resultados if r["arquitectura"] == arq and r["datos"] == "ruido")
+
+        eje.plot(X_val[orden], y_real[orden], color="black", linewidth=2, label="Conversión exacta")
+        eje.plot(
+            X_val[orden], r_ex["pred_celsius"].ravel()[orden],
+            marker="o", markersize=4, linestyle="--",
+            label=f"Modelo exacto (MAE={r_ex['mae']:.2f}°C)"
         )
-        eje.set_title(f"{etiqueta_modelo(r)} (MAE = {r['mae']:.3f} °C)")
-        eje.grid(True, alpha=0.3)
-        eje.legend()
-
-    for eje in ejes[-1]:
+        eje.plot(
+            X_val[orden], r_ru["pred_celsius"].ravel()[orden],
+            marker="x", markersize=5, linestyle=":",
+            label=f"Modelo ruido (MAE={r_ru['mae']:.2f}°C)"
+        )
+        eje.set_title(f"Arquitectura {arq}")
         eje.set_xlabel("Fahrenheit (°F)")
-    for eje in ejes[:, 0]:
-        eje.set_ylabel("Celsius (°C)")
+        eje.grid(True, alpha=0.3)
+        eje.legend(fontsize=8)
 
+    ejes[0].set_ylabel("Celsius (°C)")
     plt.tight_layout()
     plt.savefig(archivo, dpi=150)
     plt.close()
@@ -364,74 +375,60 @@ def graficar_mae(resultados, archivo="grafica_mae.png"):
     plt.close()
 
 
+# ============================================================
+# 8. EJECUCIÓN PRINCIPAL
+# ============================================================
+
 def main():
     datos = cargar_datos()
     datos_preparados = preparar_datos(datos)
 
     print("========== PREPARACIÓN DE DATOS ==========")
-    print("Archivo CSV cargado correctamente.")
     print("Entrenamiento:", datos_preparados["X_train_esc"].shape)
     print("Validación:", datos_preparados["X_val_esc"].shape)
-    print("Celsius exacto (entrenamiento):", datos_preparados["y_exacto_train_esc"].shape)
-    print("Celsius con ruido (entrenamiento):", datos_preparados["y_ruido_train_esc"].shape)
     print("Límites Fahrenheit:", datos_preparados["limites_X"])
     print("Límites Celsius comunes:", datos_preparados["limites_y"])
-
-    print("Rango X_train escalado:",
-          (float(np.min(datos_preparados["X_train_esc"])),
-           float(np.max(datos_preparados["X_train_esc"]))))
-
-    print("Rango Celsius exacto escalado:",
-          (float(np.min(datos_preparados["y_exacto_train_esc"])),
-           float(np.max(datos_preparados["y_exacto_train_esc"]))))
-
-    print("Rango Celsius con ruido escalado:",
-          (float(np.min(datos_preparados["y_ruido_train_esc"])),
-           float(np.max(datos_preparados["y_ruido_train_esc"]))))
 
     y_min, y_max = datos_preparados["limites_y"]
     recuperado = desescalar_salida(datos_preparados["y_exacto_val_esc"], y_min, y_max)
     print("MAE ida y vuelta del escalamiento:",
           calcular_mae(datos_preparados["y_exacto_val"], recuperado))
 
-    print("\nPreparación terminada.")
-
-    # GRÁFICA 1: CELSIUS EXACTO
     graficar_temperaturas(
-        datos,
-        "celsius_exacto",
-        "Fahrenheit vs Celsius exacto",
-        "grafica_celsius_exacto.png"
+        datos, "celsius_exacto", "Fahrenheit vs Celsius exacto", "grafica_celsius_exacto.png"
+    )
+    graficar_temperaturas(
+        datos, "celsius_con_ruido", "Fahrenheit vs Celsius con ruido", "grafica_celsius_ruido.png"
     )
 
-    # GRÁFICA 2: CELSIUS CON RUIDO
-    graficar_temperaturas(
-        datos,
-        "celsius_con_ruido",
-        "Fahrenheit vs Celsius con ruido",
-        "grafica_celsius_ruido.png"
-    )
+    from red_neuronal import RedNeuronal
 
-    print("\nGráficas generadas correctamente.")
-
-    try:
-        from red_neuronal import RedNeuronal
-    except ImportError:
-        print("Aún no se entrenan modelos porque falta red_neuronal.py.")
-        return
-
+    print(f"\nEntrenando 6 modelos (semilla={SEMILLA}, lr={LR}, epocas={EPOCAS})...")
     resultados = ejecutar_experimentos(datos_preparados, RedNeuronal)
-    tabla = crear_tabla(resultados)
-    print("\n========== RESULTADOS ==========")
-    print(tabla.to_string(index=False))
-    tabla.to_csv("tabla_resultados.csv", index=False)
-    tabla_a_latex(tabla, "tabla_resultados.tex")
-    print("\nTabla guardada en tabla_resultados.csv y tabla_resultados.tex")
 
+    # Tabla resumen (3 filas x 3 columnas)
+    tabla_resumen = crear_tabla_resumen(resultados)
+    print("\n========== TABLA RESUMEN DE MAE ==========")
+    print(tabla_resumen.to_string(index=False))
+    tabla_resumen.to_csv("tabla_mae_resumen.csv", index=False)
+    tabla_a_latex(tabla_resumen, "tabla_mae_resumen.tex")
+
+    # Tabla detallada de las 25 filas de validación
+    tabla_detallada = crear_tabla_detallada(resultados, datos_preparados)
+    tabla_detallada.to_csv("tabla_validacion_detallada.csv", index=False)
+    tabla_a_latex(tabla_detallada, "tabla_validacion_detallada.tex")
+
+    # Gráficas finales
     graficar_perdidas(resultados)
     graficar_predicciones(resultados, datos_preparados)
     graficar_mae(resultados)
-    print("Gráficas de resultados guardadas.")
+
+    print("\nArchivos generados:")
+    print("- tabla_mae_resumen.csv / .tex")
+    print("- tabla_validacion_detallada.csv / .tex")
+    print("- grafica_perdidas.png")
+    print("- grafica_predicciones.png")
+    print("- grafica_mae.png")
 
 
 if __name__ == "__main__":
