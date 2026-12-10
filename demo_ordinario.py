@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 from red_neuronal import RedNeuronal
 
 # ==============================================================================
-# ZONA DE CONFIGURACIÓN (ÚNICA PARTE A MODIFICAR EN VIVO)
+# ZONA DE CONFIGURACIÓN 
 # ==============================================================================
 # 1. Arquitectura: [n_entradas, oculta_1, ..., n_salidas]
 ARQUITECTURA = [3, 4, 2]

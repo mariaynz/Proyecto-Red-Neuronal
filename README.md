@@ -15,7 +15,7 @@ pip install numpy pandas matplotlib
 | `red_neuronal.py` | Clase `RedNeuronal(capas, semilla)`: forward, pérdida, backpropagation y descenso de gradiente |
 | `parte1_verificacion.py` | Comprueba la red [2, 2, 2] contra los cálculos a mano y la entrena |
 | `parte2_temperaturas.py` | Entrena los 6 modelos °F → °C (3 arquitecturas × datos exactos/con ruido) |
-| `demo_ordinario.py` | Demo en vivo con otra arquitectura y otros datos |
+| `demo_ordinario.py` | Demo con otra arquitectura y otros datos |
 
 ## Cómo ejecutar
 
